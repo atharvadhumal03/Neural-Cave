@@ -21,13 +21,21 @@ export interface Experience {
   description: string;
   highlights: string[];
   type: "academic" | "industry" | "leadership";
+  skills?: string[];
+  city: string;
+  coords: { x: number; y: number };
+}
+
+export interface SkillDetail {
+  name: string;
+  proficiency: 1 | 2 | 3 | 4 | 5;
 }
 
 export interface SkillCategory {
   id: string;
   label: string;
   icon: string;
-  skills: string[];
+  skills: SkillDetail[];
 }
 
 export interface Education {
@@ -40,6 +48,13 @@ export interface Education {
   coursework: string[];
 }
 
+export interface MapLocation {
+  city: string;
+  country: string;
+  coords: { x: number; y: number };
+  experiences: string[];
+}
+
 // ─── Content ──────────────────────────────────────────────────────────────────
 
 export const personal = {
@@ -47,10 +62,10 @@ export const personal = {
   title: "MS CS @ Northeastern | AI & ML Engineer",
   tagline: "Building intelligent systems that solve real-world problems.",
   bio: "MS Computer Science student at Northeastern University concentrating in Artificial Intelligence and Machine Learning. Passionate about building intelligent systems that solve real-world problems — from computer vision and NLP to multi-agent AI systems. Previously interned as a Data Science Intern at BookMyShow India, working on predictive modeling and ML pipelines at scale. Recently won first place at a hackathon building DevFlow — an AI-powered engineering knowledge platform.",
-  location: "Boston, MA / San Jose, CA",
+  location: "San Jose, CA",
   email: "dhumal.a@northeastern.edu",
   linkedin: "https://linkedin.com/in/atharvadphumal",
-  github: "https://github.com/atharvadhumal",
+  github: "https://github.com/atharvadhumal03",
 };
 
 export const projects: Project[] = [
@@ -106,18 +121,21 @@ export const projects: Project[] = [
 export const experience: Experience[] = [
   {
     id: "ta-ds",
-    role: "Teaching Assistant — DS5110, CS5800 & CS5330",
+    role: "Teaching Assistant — DS5110 Essentials of Data Science",
     org: "Northeastern University",
     period: "Jan 2024 – Present",
     location: "Boston, MA",
     description:
-      "Supporting three courses concurrently: Data Management & Processing (DS5110), Algorithms (CS5800), and Computer Vision (CS5330).",
+      "Supporting DS5110: Essentials of Data Science — a core graduate course covering data pipelines, analysis, and ML fundamentals.",
     highlights: [
-      "Held weekly office hours and code reviews for 100+ students",
-      "Designed and graded assignments covering ML pipelines, graph algorithms, and image processing",
+      "Held weekly office hours and code reviews for students",
+      "Designed and graded assignments covering data wrangling, EDA, and ML pipelines",
       "Created supplemental learning materials and walkthroughs for complex topics",
     ],
     type: "academic",
+    skills: ["Python", "Scikit-learn", "NumPy"],
+    city: "Boston",
+    coords: { x: 72, y: 38 },
   },
   {
     id: "adobe-president",
@@ -133,6 +151,8 @@ export const experience: Experience[] = [
       "Established partnerships with local design and tech companies",
     ],
     type: "leadership",
+    city: "Boston",
+    coords: { x: 72, y: 38 },
   },
   {
     id: "ambassador",
@@ -147,57 +167,87 @@ export const experience: Experience[] = [
       "Supported onboarding and orientation for incoming international students",
     ],
     type: "academic",
+    city: "Boston",
+    coords: { x: 72, y: 38 },
   },
   {
     id: "bookmyshow",
     role: "Data Science Intern",
-    org: "BookMyShow India",
-    period: "May 2022 – Aug 2022",
+    org: "BookMyShow — Mumbai, India",
+    period: "Aug 2024 – Dec 2024",
     location: "Mumbai, India",
     description:
-      "Worked on predictive modeling and ML pipelines to personalize content recommendations and optimize ticketing demand forecasting.",
+      "Applied data science and ML to drive marketing performance and product strategy at one of India's largest ticketing platforms.",
     highlights: [
-      "Built and deployed demand forecasting models for live events using XGBoost and LightGBM",
-      "Improved recommendation CTR by 18% via collaborative filtering pipeline",
-      "Processed 50M+ rows of transactional data using PySpark on AWS EMR",
+      "Automated preprocessing workflows and built analytical dashboards, reducing manual analysis time by 40%",
+      "Conducted A/B testing and hypothesis testing to measure campaign effectiveness, driving a 25% improvement in marketing performance",
+      "Delivered actionable insights through visual reports, directly influencing product and marketing strategy across cross-functional teams",
+      "Built regression and clustering models in Python to predict ticket conversions and identify high-value customer segments",
     ],
     type: "industry",
+    skills: ["Python", "Scikit-learn", "NumPy"],
+    city: "Mumbai",
+    coords: { x: 58, y: 52 },
   },
 ];
 
 export const skills: SkillCategory[] = [
   {
-    id: "ml-ai",
-    label: "ML / AI",
+    id: "ml-frameworks",
+    label: "AI / ML Frameworks",
+    icon: "⚙️",
+    skills: [
+      { name: "PyTorch", proficiency: 5 },
+      { name: "TensorFlow", proficiency: 4 },
+      { name: "Scikit-learn", proficiency: 5 },
+      { name: "HuggingFace", proficiency: 4 },
+      { name: "LangChain", proficiency: 4 },
+      { name: "OpenCV", proficiency: 4 },
+      { name: "CUDA", proficiency: 3 },
+    ],
+  },
+  {
+    id: "ml-concepts",
+    label: "AI / ML Domains",
     icon: "🧠",
     skills: [
-      "PyTorch", "TensorFlow", "Scikit-learn", "HuggingFace", "LangChain",
-      "OpenAI API", "Gemini", "RAG", "Computer Vision", "NLP", "Transformers",
+      { name: "Machine Learning", proficiency: 5 },
+      { name: "Deep Learning", proficiency: 5 },
+      { name: "Computer Vision", proficiency: 4 },
+      { name: "NLP", proficiency: 4 },
+      { name: "Transformers", proficiency: 4 },
+      { name: "LLMs", proficiency: 4 },
+      { name: "RAGs", proficiency: 4 },
+      { name: "GANs", proficiency: 3 },
+      { name: "Diffusion Models", proficiency: 3 },
     ],
   },
   {
     id: "languages",
     label: "Languages",
     icon: "💻",
-    skills: ["Python", "TypeScript", "JavaScript", "SQL", "Java", "C++", "R"],
-  },
-  {
-    id: "data",
-    label: "Data",
-    icon: "📊",
-    skills: ["Pandas", "NumPy", "PySpark", "dbt", "Airflow", "PostgreSQL", "MongoDB", "Redis"],
+    skills: [
+      { name: "Python", proficiency: 5 },
+      { name: "TypeScript", proficiency: 4 },
+      { name: "JavaScript", proficiency: 4 },
+      { name: "SQL", proficiency: 4 },
+      { name: "Java", proficiency: 3 },
+      { name: "C++", proficiency: 3 },
+      { name: "R", proficiency: 3 },
+    ],
   },
   {
     id: "cloud",
     label: "Cloud & Infra",
     icon: "☁️",
-    skills: ["AWS", "GCP", "Docker", "Kubernetes", "GitHub Actions", "FastAPI", "Next.js"],
-  },
-  {
-    id: "tools",
-    label: "Tools",
-    icon: "🛠️",
-    skills: ["Git", "Linux", "Jupyter", "VS Code", "Figma", "Weights & Biases", "MLflow"],
+    skills: [
+      { name: "AWS", proficiency: 3 },
+      { name: "Google Cloud Platform", proficiency: 3 },
+      { name: "Docker", proficiency: 4 },
+      { name: "FastAPI", proficiency: 4 },
+      { name: "HPC", proficiency: 3 },
+      { name: "GitHub", proficiency: 5 },
+    ],
   },
 ];
 
@@ -219,3 +269,34 @@ export const education: Education[] = [
     ],
   },
 ];
+
+// ─── Map Locations ───────────────────────────────────────────────────────────
+
+export const mapLocations: MapLocation[] = [
+  {
+    city: "Mumbai",
+    country: "India",
+    coords: { x: 58, y: 52 },
+    experiences: ["bookmyshow"],
+  },
+  {
+    city: "Boston",
+    country: "USA",
+    coords: { x: 72, y: 38 },
+    experiences: ["ta-ds", "adobe-president", "ambassador"],
+  },
+];
+
+// ─── Skill Utilities ─────────────────────────────────────────────────────────
+
+export function getProjectsForSkill(skillName: string): Project[] {
+  return projects.filter((p) =>
+    p.tech.some((t) => t.toLowerCase() === skillName.toLowerCase())
+  );
+}
+
+export function getExperienceForSkill(skillName: string): Experience[] {
+  return experience.filter((e) =>
+    e.skills?.some((s) => s.toLowerCase() === skillName.toLowerCase())
+  );
+}

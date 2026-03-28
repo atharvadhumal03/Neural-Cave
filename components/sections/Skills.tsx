@@ -51,13 +51,13 @@ export default function Skills() {
               <div className="flex flex-wrap gap-2">
                 {category.skills.map((skill, si) => (
                   <motion.div
-                    key={skill}
+                    key={skill.name}
                     initial={{ opacity: 0, y: -10 }}
                     whileInView={{ opacity: 1, y: 0 }}
                     viewport={{ once: true }}
                     transition={{ duration: 0.4, delay: ci * 0.05 + si * 0.04 }}
                   >
-                    <SkillPill label={skill} />
+                    <SkillPill label={skill.name} />
                   </motion.div>
                 ))}
               </div>
