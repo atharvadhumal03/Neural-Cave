@@ -9,6 +9,7 @@ import useMediaQuery from "@/hooks/useMediaQuery";
 
 export default function Experience() {
   const isDesktop = useMediaQuery("(min-width: 768px)");
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   function handleToggle(id: string) {

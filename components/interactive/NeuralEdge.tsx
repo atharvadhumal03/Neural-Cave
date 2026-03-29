@@ -28,6 +28,7 @@ export default function NeuralEdge({ start, end }: Props) {
   });
 
   return (
+    // @ts-expect-error – Three.js native <line> element conflicts with SVGLineElement typings
     <line geometry={geometry}>
       <lineBasicMaterial
         ref={materialRef}

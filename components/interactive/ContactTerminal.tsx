@@ -116,6 +116,7 @@ export default function ContactTerminal() {
   }, [step]);
 
   const handleSubmit = useCallback(() => {
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
     const { name, email, message } = formData;
 
     setStep("sending");
