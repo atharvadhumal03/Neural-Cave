@@ -2,17 +2,6 @@
 
 import { Experience } from "@/lib/data";
 
-const typeColor: Record<Experience["type"], string> = {
-  industry: "bg-water/20 border-water/40 text-water",
-  academic: "bg-forest-neural/20 border-forest-neural/40 text-forest-light",
-  leadership: "bg-forest-accent/20 border-forest-accent/40 text-forest-accent",
-};
-
-const typeLabel: Record<Experience["type"], string> = {
-  industry: "Industry",
-  academic: "Academic",
-  leadership: "Leadership",
-};
 
 export default function TimelineNode({ exp, isLast }: { exp: Experience; isLast: boolean }) {
   return (
@@ -28,18 +17,15 @@ export default function TimelineNode({ exp, isLast }: { exp: Experience; isLast:
       {/* Content */}
       <div className="pb-10 flex-1">
         <div className="glass rounded-xl p-5 hover:border-forest-neural/30 transition-all duration-300 group">
-          <div className="flex flex-wrap items-start justify-between gap-2 mb-2">
-            <div>
-              <h3 className="font-semibold text-forest-light group-hover:text-forest-accent transition-colors text-base">
+          <div className="mb-2">
+            <div className="mb-1">
+              <h3 className="font-semibold text-forest-light group-hover:text-forest-accent transition-colors text-base leading-snug">
                 {exp.role}
               </h3>
-              <p className="text-forest-neural text-sm font-medium">{exp.org}</p>
             </div>
-            <div className="flex flex-col items-end gap-1">
+            <div className="flex items-center gap-3">
+              <p className="text-forest-neural text-sm font-medium">{exp.org}</p>
               <span className="text-xs text-text-secondary">{exp.period}</span>
-              <span className={`text-xs px-2 py-0.5 rounded-full border ${typeColor[exp.type]}`}>
-                {typeLabel[exp.type]}
-              </span>
             </div>
           </div>
           <p className="text-sm text-forest-accent/60 mb-3">{exp.description}</p>
