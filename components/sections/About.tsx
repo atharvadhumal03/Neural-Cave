@@ -5,9 +5,9 @@ import { MapPin, Mail } from "lucide-react";
 import { personal } from "@/lib/data";
 
 const facts = [
-  { icon: "🌿", text: "TA for 3 courses simultaneously" },
+  { icon: "📚", text: "TA for DS5110 — Essentials of Data Science" },
   { icon: "🏆", text: "Hackathon winner — DevFlow" },
-  { icon: "🎨", text: "President, Adobe Student Interest Group" },
+  { icon: "🎓", text: "Student Ambassador at Northeastern University" },
   { icon: "📊", text: "Built ML pipelines for 50M+ rows at BookMyShow" },
 ];
 
