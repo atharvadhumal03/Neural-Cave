@@ -9,65 +9,130 @@ export interface TreeNode {
   type: "root" | "category" | "skill";
   categoryId?: string;
   skill?: SkillDetail;
+  layerIndex: number;
 }
 
 export interface TreeBranch {
   from: { x: number; y: number };
   to: { x: number; y: number };
-  controlOffset: number;
   categoryId: string;
 }
 
+/**
+ * Neural network layout:
+ * - Input layer (left): single "CS" node
+ * - Hidden layers: one per category, sorted by skill count (most → least)
+ * - Each layer's nodes = the skills in that category
+ * - Connections: every node connects to every node in the next layer
+ */
 export function computeTreeLayout(
   categories: SkillCategory[],
   width: number,
   height: number,
-  vertical: boolean
-): { nodes: TreeNode[]; branches: TreeBranch[] } {
+): { nodes: TreeNode[]; branches: TreeBranch[]; sortedCategories: SkillCategory[] } {
   const nodes: TreeNode[] = [];
   const branches: TreeBranch[] = [];
 
-  const rootX = vertical ? width / 2 : 80;
-  const rootY = vertical ? 40 : height / 2;
-  nodes.push({ id: "root", label: "CS", x: rootX, y: rootY, radius: 24, type: "root" });
+  // Sort categories by skill count descending
+  const sorted = [...categories].sort((a, b) => b.skills.length - a.skills.length);
 
-  const catCount = categories.length;
+  const totalLayers = sorted.length + 2; // root + categories + output
+  const leftPad = 20;
+  const rightPad = 60; // room for output label
+  const usableWidth = width - leftPad - rightPad;
+  const layerGap = usableWidth / (totalLayers - 1);
+  const padding = 30;
 
-  categories.forEach((cat, ci) => {
-    let catX: number, catY: number;
-    if (vertical) {
-      const spacing = width / (catCount + 1);
-      catX = spacing * (ci + 1);
-      catY = 140;
-    } else {
-      const spacing = height / (catCount + 1);
-      catX = 240;
-      catY = spacing * (ci + 1);
-    }
+  // Build layers: layer 0 = root, layer 1..N = categories
+  const layers: { x: number; nodes: TreeNode[] }[] = [];
 
-    nodes.push({ id: cat.id, label: cat.label, x: catX, y: catY, radius: 18, type: "category", categoryId: cat.id });
-    branches.push({ from: { x: rootX, y: rootY }, to: { x: catX, y: catY }, controlOffset: 30 + ci * 8, categoryId: cat.id });
+  // Layer 0: Root
+  const rootX = leftPad;
+  const rootY = height / 2;
+  const rootNode: TreeNode = {
+    id: "root",
+    label: "CS",
+    x: rootX,
+    y: rootY,
+    radius: 16,
+    type: "root",
+    layerIndex: 0,
+  };
+  nodes.push(rootNode);
+  layers.push({ x: rootX, nodes: [rootNode] });
 
+  // Layers 1..N: one per category
+  sorted.forEach((cat, ci) => {
+    const layerX = leftPad + layerGap * (ci + 1);
     const skillCount = cat.skills.length;
-    cat.skills.forEach((skill, si) => {
-      let sx: number, sy: number;
-      if (vertical) {
-        const arcSpan = Math.min(120, skillCount * 28);
-        const arcStart = catX - arcSpan / 2;
-        sx = arcStart + (arcSpan / Math.max(skillCount - 1, 1)) * si;
-        sy = catY + 80 + (si % 2) * 30;
-      } else {
-        const arcSpan = Math.min(100, skillCount * 22);
-        const arcStart = catY - arcSpan / 2;
-        sx = catX + 140 + (si % 2) * 40;
-        sy = arcStart + (arcSpan / Math.max(skillCount - 1, 1)) * si;
-      }
+    const availableHeight = height - padding * 2;
+    const gap = availableHeight / (skillCount + 1);
 
-      const skillId = `${cat.id}-${skill.name}`;
-      nodes.push({ id: skillId, label: skill.name, x: sx, y: sy, radius: 10 + skill.proficiency * 1.5, type: "skill", categoryId: cat.id, skill });
-      branches.push({ from: { x: catX, y: catY }, to: { x: sx, y: sy }, controlOffset: 15 + si * 3, categoryId: cat.id });
+    const layerNodes: TreeNode[] = [];
+
+    cat.skills.forEach((skill, si) => {
+      const sy = padding + gap * (si + 1);
+      const skillNode: TreeNode = {
+        id: `${cat.id}-${skill.name}`,
+        label: skill.name,
+        x: layerX,
+        y: sy,
+        radius: 5 + skill.proficiency * 1.2,
+        type: "skill",
+        categoryId: cat.id,
+        skill,
+        layerIndex: ci + 1,
+      };
+      nodes.push(skillNode);
+      layerNodes.push(skillNode);
     });
+
+    // Category label node (not rendered as circle, just for reference)
+    // We'll render the category name as a header above the layer instead
+
+    layers.push({ x: layerX, nodes: layerNodes });
   });
 
-  return { nodes, branches };
+  // Connections: each layer connects to the next layer (fully connected)
+  for (let l = 0; l < layers.length - 1; l++) {
+    const fromLayer = layers[l];
+    const toLayer = layers[l + 1];
+    const toCatId = toLayer.nodes[0]?.categoryId || "root";
+
+    for (const fromNode of fromLayer.nodes) {
+      for (const toNode of toLayer.nodes) {
+        branches.push({
+          from: { x: fromNode.x, y: fromNode.y },
+          to: { x: toNode.x, y: toNode.y },
+          categoryId: toCatId,
+        });
+      }
+    }
+  }
+
+  // Output node — far right
+  const outputX = leftPad + layerGap * (totalLayers - 1) + 30;
+  const outputY = height / 2;
+  const outputNode: TreeNode = {
+    id: "output",
+    label: "Atharva 🚀",
+    x: outputX,
+    y: outputY,
+    radius: 16,
+    type: "root",
+    layerIndex: totalLayers,
+  };
+  nodes.push(outputNode);
+
+  // Connect last layer → output
+  const lastLayer = layers[layers.length - 1];
+  for (const fromNode of lastLayer.nodes) {
+    branches.push({
+      from: { x: fromNode.x, y: fromNode.y },
+      to: { x: outputX, y: outputY },
+      categoryId: lastLayer.nodes[0]?.categoryId || "root",
+    });
+  }
+
+  return { nodes, branches, sortedCategories: sorted };
 }

@@ -3,7 +3,12 @@
 import { useState, useEffect } from "react";
 
 export default function useMediaQuery(query: string): boolean {
-  const [matches, setMatches] = useState(false);
+  const [matches, setMatches] = useState(() => {
+    if (typeof window !== "undefined") {
+      return window.matchMedia(query).matches;
+    }
+    return true; // default to desktop on SSR
+  });
 
   useEffect(() => {
     const media = window.matchMedia(query);

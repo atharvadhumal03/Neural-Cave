@@ -19,7 +19,7 @@ export default function Skills() {
 
   return (
     <section id="skills" className="relative py-28 bg-gradient-to-b from-forest-night to-[#0a1e12] overflow-hidden">
-      <div className="relative z-10 max-w-6xl mx-auto px-6">
+      <div className="relative z-10 max-w-7xl mx-auto px-6">
         {/* Section label */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}

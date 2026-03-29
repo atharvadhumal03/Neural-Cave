@@ -1,11 +1,10 @@
 "use client";
 
-import { useState, useRef } from "react";
+import { useState, useRef, useMemo } from "react";
 import { motion } from "framer-motion";
 import { skills } from "@/lib/data";
 import { computeTreeLayout, type TreeNode } from "@/lib/skillTreeLayout";
 import SkillTreeNode from "./SkillTreeNode";
-import useMediaQuery from "@/hooks/useMediaQuery";
 import useMousePosition from "@/hooks/useMousePosition";
 
 interface SkillTreeProps {
@@ -13,27 +12,36 @@ interface SkillTreeProps {
   selectedSkillId: string | null;
 }
 
+const CATEGORY_COLORS: Record<string, string> = {
+  "ml-frameworks": "#52B788",
+  "ml-concepts": "#74C69D",
+  "languages": "#90E0EF",
+  "cloud": "#B7E4C7",
+};
+
 export default function SkillTree({ onSelectSkill, selectedSkillId }: SkillTreeProps) {
-  const isMobile = useMediaQuery("(max-width: 768px)");
+  const width = 620;
+  const height = 360;
 
-  const width = isMobile ? 380 : 900;
-  const height = isMobile ? 700 : 500;
+  const { nodes, branches, sortedCategories } = useMemo(
+    () => computeTreeLayout(skills, width, height),
+    [],
+  );
 
-  const { nodes, branches } = computeTreeLayout(skills, width, height, isMobile);
-
-  const [hoveredId, setHoveredId] = useState<string | null>(null);
   const [hoveredCategory, setHoveredCategory] = useState<string | null>(null);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
 
   const svgRef = useRef<SVGSVGElement>(null);
   const mousePos = useMousePosition();
 
-  function getSvgMousePos() {
-    if (!svgRef.current) return { x: -9999, y: -9999 };
+  function getSvgMouseDist(node: TreeNode): number {
+    if (!svgRef.current) return 9999;
     const rect = svgRef.current.getBoundingClientRect();
-    return {
-      x: mousePos.x - rect.left,
-      y: mousePos.y - rect.top,
-    };
+    const scaleX = width / rect.width;
+    const scaleY = height / rect.height;
+    const mx = (mousePos.x - rect.left) * scaleX;
+    const my = (mousePos.y - rect.top) * scaleY;
+    return Math.sqrt((node.x - mx) ** 2 + (node.y - my) ** 2);
   }
 
   function handleHover(id: string | null, categoryId: string | null) {
@@ -44,31 +52,26 @@ export default function SkillTree({ onSelectSkill, selectedSkillId }: SkillTreeP
   function handleNodeClick(node: TreeNode) {
     if (node.type === "root") {
       onSelectSkill(null);
-      return;
-    }
-    if (node.type === "skill") {
-      if (selectedSkillId === node.id) {
-        onSelectSkill(null);
-      } else {
-        onSelectSkill(node);
-      }
+    } else if (node.type === "skill") {
+      onSelectSkill(selectedSkillId === node.id ? null : node);
     }
   }
 
-  const svgMouse = getSvgMousePos();
+  // Compute layer X positions for headers (must match layout engine)
+  const totalLayers = sortedCategories.length + 2;
+  const leftPad = 20;
+  const rightPad = 60;
+  const layerGap = (width - leftPad - rightPad) / (totalLayers - 1);
 
   return (
     <svg
       ref={svgRef}
-      width={width}
-      height={height}
       viewBox={`0 0 ${width} ${height}`}
-      className="overflow-visible"
-      style={{ maxWidth: "100%" }}
+      className="w-full overflow-visible"
     >
       <defs>
         <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="6" result="coloredBlur" />
+          <feGaussianBlur stdDeviation="2" result="coloredBlur" />
           <feMerge>
             <feMergeNode in="coloredBlur" />
             <feMergeNode in="SourceGraphic" />
@@ -76,37 +79,77 @@ export default function SkillTree({ onSelectSkill, selectedSkillId }: SkillTreeP
         </filter>
       </defs>
 
-      {/* Branches */}
+      {/* Layer headers */}
+      <text
+        x={leftPad}
+        y={16}
+        textAnchor="middle"
+        fill="#A8DADC"
+        fontSize={9}
+        fontFamily="monospace"
+        opacity={0.5}
+      >
+        Input
+      </text>
+      {sortedCategories.map((cat, ci) => {
+        const lx = leftPad + layerGap * (ci + 1);
+        const color = CATEGORY_COLORS[cat.id] || "#52B788";
+        const isActive = hoveredCategory === cat.id;
+        return (
+          <text
+            key={cat.id}
+            x={lx}
+            y={16}
+            textAnchor="middle"
+            fill={color}
+            fontSize={8}
+            fontFamily="monospace"
+            fontWeight={600}
+            opacity={isActive ? 1 : 0.6}
+          >
+            {cat.label}
+          </text>
+        );
+      })}
+
+      {/* Output header */}
+      <text
+        x={leftPad + layerGap * (totalLayers - 1) + 30}
+        y={16}
+        textAnchor="middle"
+        fill="#74C69D"
+        fontSize={9}
+        fontFamily="monospace"
+        opacity={0.5}
+      >
+        Output
+      </text>
+
+      {/* Connections — thin lines, highlight on hover */}
       {branches.map((branch, i) => {
         const isActive = branch.categoryId === hoveredCategory;
-        const midX = (branch.from.x + branch.to.x) / 2 + branch.controlOffset;
-        const midY = (branch.from.y + branch.to.y) / 2 + branch.controlOffset;
-        const d = `M ${branch.from.x} ${branch.from.y} Q ${midX} ${midY} ${branch.to.x} ${branch.to.y}`;
-
         return (
-          <motion.path
+          <motion.line
             key={i}
-            d={d}
-            fill="none"
-            stroke={isActive ? "#74C69D" : "#2d5a3d"}
-            strokeWidth={isActive ? 1.5 : 1}
-            strokeOpacity={isActive ? 0.8 : 0.35}
-            initial={{ pathLength: 0, opacity: 0 }}
-            animate={{ pathLength: 1, opacity: 1 }}
-            transition={{ duration: 0.8, delay: 0.1 + i * 0.02, ease: "easeOut" }}
+            x1={branch.from.x}
+            y1={branch.from.y}
+            x2={branch.to.x}
+            y2={branch.to.y}
+            stroke={isActive ? (CATEGORY_COLORS[branch.categoryId] || "#52B788") : "#52B788"}
+            strokeWidth={isActive ? 0.8 : 0.4}
+            strokeOpacity={isActive ? 0.5 : 0.25}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 0.5, delay: 0.02 * i }}
           />
         );
       })}
 
       {/* Nodes */}
       {nodes.map((node) => {
-        const dx = node.x - svgMouse.x;
-        const dy = node.y - svgMouse.y;
-        const dist = Math.sqrt(dx * dx + dy * dy);
-
         const isHighlighted =
           node.id === hoveredId ||
-          (node.categoryId !== undefined && node.categoryId === hoveredCategory);
+          (node.categoryId != null && node.categoryId === hoveredCategory);
         const isSelected = node.id === selectedSkillId;
 
         return (
@@ -117,7 +160,7 @@ export default function SkillTree({ onSelectSkill, selectedSkillId }: SkillTreeP
             isSelected={isSelected}
             onHover={handleHover}
             onClick={handleNodeClick}
-            mouseDistance={dist}
+            mouseDistance={getSvgMouseDist(node)}
           />
         );
       })}

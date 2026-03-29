@@ -87,7 +87,7 @@ export default function ContactTerminal() {
           ...prev,
           { text: "What's your name?", color: "cyan" },
         ]);
-        setTimeout(() => inputRef.current?.focus(), 50);
+        // Don't auto-focus — let user click into the terminal
         return;
       }
       setLines((prev) => [...prev, WELCOME_LINES[idx]]);

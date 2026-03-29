@@ -10,8 +10,6 @@ const CATEGORY_COLORS: Record<string, string> = {
   "cloud": "#B7E4C7",
 };
 
-const DEFAULT_COLOR = "#52B788";
-
 interface SkillTreeNodeProps {
   node: TreeNode;
   isHighlighted: boolean;
@@ -27,99 +25,96 @@ export default function SkillTreeNode({
   isSelected,
   onHover,
   onClick,
-  mouseDistance,
 }: SkillTreeNodeProps) {
-  const color = node.categoryId ? (CATEGORY_COLORS[node.categoryId] ?? DEFAULT_COLOR) : "#A8DADC";
+  const color = node.categoryId ? (CATEGORY_COLORS[node.categoryId] ?? "#52B788") : "#A8DADC";
+  const active = isHighlighted || isSelected;
 
-  const proximityGlow = Math.max(0, 1 - mouseDistance / 150);
-  const glowOpacity = isHighlighted || isSelected ? 0.7 : 0.15 + proximityGlow * 0.4;
-  const glowRadius = node.radius * (isHighlighted || isSelected ? 2.4 : 1.6 + proximityGlow * 0.8);
-
-  const proficiencyScale =
-    node.type === "skill" && node.skill
-      ? 0.6 + node.skill.proficiency * 0.1
-      : 1;
-
-  const strokeOpacity = isHighlighted || isSelected ? 1 : 0.6;
-  const strokeWidth = isSelected ? 2.5 : isHighlighted ? 2 : 1.5;
-
-  const delayByType = node.type === "root" ? 0 : node.type === "category" ? 0.15 : 0.35;
+  const delay = node.type === "root" ? 0 : 0.1 + node.layerIndex * 0.15;
 
   return (
     <motion.g
-      initial={{ scale: 0, opacity: 0 }}
-      animate={{ scale: proficiencyScale, opacity: 1 }}
-      transition={{ duration: 0.5, delay: delayByType, type: "spring", stiffness: 200, damping: 18 }}
-      style={{ transformOrigin: `${node.x}px ${node.y}px`, cursor: "pointer" }}
+      initial={{ opacity: 0, scale: 0.5 }}
+      animate={{ opacity: 1, scale: 1 }}
+      transition={{ duration: 0.3, delay }}
+      style={{ cursor: node.type === "skill" ? "pointer" : "default", transformOrigin: `${node.x}px ${node.y}px` }}
       onMouseEnter={() => onHover(node.id, node.categoryId ?? null)}
       onMouseLeave={() => onHover(null, null)}
       onClick={() => onClick(node)}
     >
-      {/* Glow circle */}
-      <circle
-        cx={node.x}
-        cy={node.y}
-        r={glowRadius}
-        fill={color}
-        opacity={glowOpacity}
-        filter="url(#glow)"
-      />
+      {/* Glow on active */}
+      {active && (
+        <circle
+          cx={node.x}
+          cy={node.y}
+          r={node.radius * 2}
+          fill={color}
+          opacity={0.15}
+          filter="url(#glow)"
+        />
+      )}
 
       {/* Main circle */}
       <circle
         cx={node.x}
         cy={node.y}
         r={node.radius}
-        fill={node.type === "root" ? "#0a1e12" : `${color}22`}
+        fill={active ? `${color}55` : `${color}20`}
         stroke={color}
-        strokeWidth={strokeWidth}
-        strokeOpacity={strokeOpacity}
+        strokeWidth={active ? 1.8 : 1}
+        strokeOpacity={active ? 1 : 0.5}
       />
 
-      {/* Label for root and category nodes (below) */}
-      {(node.type === "root" || node.type === "category") && (
+      {/* Root / Output label */}
+      {node.type === "root" && node.id === "root" && (
         <text
           x={node.x}
-          y={node.y + node.radius + 14}
+          y={node.y + 4}
           textAnchor="middle"
           fill={color}
-          fontSize={node.type === "root" ? 12 : 10}
-          fontFamily="monospace"
-          opacity={0.9}
-        >
-          {node.label}
-        </text>
-      )}
-
-      {/* Label for skill nodes (above) — only when highlighted or selected */}
-      {node.type === "skill" && (isHighlighted || isSelected) && (
-        <motion.text
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
-          x={node.x}
-          y={node.y - node.radius - 6}
-          textAnchor="middle"
-          fill={color}
-          fontSize={9}
-          fontFamily="monospace"
-          opacity={0.95}
-        >
-          {node.label}
-        </motion.text>
-      )}
-
-      {/* Center dot for root node */}
-      {node.type === "root" && (
-        <text
-          x={node.x}
-          y={node.y + 5}
-          textAnchor="middle"
-          fill={color}
-          fontSize={13}
+          fontSize={11}
           fontFamily="monospace"
           fontWeight="bold"
+        >
+          CS
+        </text>
+      )}
+      {node.type === "root" && node.id === "output" && (
+        <>
+          <text
+            x={node.x}
+            y={node.y + node.radius + 14}
+            textAnchor="middle"
+            fill="#74C69D"
+            fontSize={8}
+            fontFamily="monospace"
+            fontWeight="bold"
+          >
+            {node.label}
+          </text>
+          <text
+            x={node.x}
+            y={node.y + node.radius + 26}
+            textAnchor="middle"
+            fill="#52B788"
+            fontSize={6}
+            fontFamily="monospace"
+            opacity={0.7}
+          >
+            AI/ML Engineer
+          </text>
+        </>
+      )}
+
+      {/* Skill label — always visible, to the right */}
+      {node.type === "skill" && (
+        <text
+          x={node.x + node.radius + 4}
+          y={node.y + 3}
+          textAnchor="start"
+          fill={color}
+          fontSize={7}
+          fontFamily="monospace"
+          opacity={active ? 1 : 0.55}
         >
           {node.label}
         </text>
